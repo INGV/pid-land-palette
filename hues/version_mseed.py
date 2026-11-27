@@ -1,4 +1,31 @@
+#!/usr/bin/env python3
+"""
+============
+# LEGAL-INFO
+============
+# Disclaimer:
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    any later version.
+    This script is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY.
 
+# Copyright:
+    2026 Massimo Fares, INGV - Italy <massimo.fares@ingv.it>;
+    EIDA Italia Team, INGV - Italy <adaisacd.ont@ingv.it>
+
+# License:
+    GPLv3
+
+# Platform:
+    Linux
+
+# Author:
+    Massimo Fares, INGV - Italy <massimo.fares@ingv.it>
+"""
+
+"""
 # -------------------------------------------------------------------------
 # Hue Contract
 # -------------------------------------------------------------------------
@@ -6,13 +33,13 @@
 # A Hue is responsible for producing one specific representation of a
 # Digital Object.
 #
-# Every Hue follows the same workflow:
+# Every Hue follows a common workflow:
 #
-#   1. Parse the incoming request.
-#   2. Validate the request parameters.
+#   1. Parse the incoming request, when required.
+#   2. Validate the request parameters, when required.
 #   3. Retrieve the required domain information.
 #   4. Build the requested representation.
-#   5. Send the representation to the client.
+#   5. Return the representation to the caller.
 #
 # Design Principle
 #
@@ -27,7 +54,15 @@
 #
 # Hue Description
 #
-# Produces a requested version of a Digital Object in miniSEED format.
+# Retrieves a specific version of a Digital Object and produces its
+# waveform representation in miniSEED format.
+#
+# The requested version can be returned as a complete waveform file
+# or as a time-windowed waveform stream when start and end parameters
+# are provided.
+#
+# The waveform file is resolved from the version history and retrieved
+# from the appropriate production or historical SDS archive.
 #
 # -------------------------------------------------------------------------
 #
@@ -36,34 +71,45 @@
 #    PROD_ARCHIVE
 #         Root directory of the production SDS archive.
 #
-#     VERS_ARCHIVE
+#    VERS_ARCHIVE
 #         Root directory of the archived SDS versions.
 #
 # -------------------------------------------------------------------------
 #
 # Required Modules
 #
-#   Metadata
-#         Retrieves Digital Object metadata.
+#    Metadata
+#         Retrieves the current metadata of a Digital Object to determine
+#         the appropriate waveform archive.
 #
-#     Provenance
-#         Retrieves historical versions of Digital Objects.
+#    Provenance
+#         Retrieves the requested historical version of a Digital Object.
 #
-#     Cutter
-#         Extracts time windows from miniSEED files.
+#    MSeed
+#         Resolves and prepares miniSEED waveform data, supporting both
+#         complete files and time-windowed streams.
 #
 # -------------------------------------------------------------------------
+"""
+
+from palette.modules.mseed import MSeed
 
 
+class VersionMSeedHue:
 
-class VersionMSeedHue(BaseHue):
+    def __init__(self, log, config, meta, prov):
+        self.log = log
+        self.config = config
+        self.meta = meta
+        self.prov = prov
+        self.mseed = MSeed(config=config, log=log)
 
-    async def represent(self):
+    async def represent(self, handle, version, start=None, end=None):
 
         #
         # Parse request
         #
-        params = self.parse_request()
+        params = self.parse_request(handle, version, start, end)
 
         #
         # Validate request
@@ -75,26 +121,31 @@ class VersionMSeedHue(BaseHue):
         #
         document = self.retrieve(params)
 
+        if document is None:
+            return {
+                "status": "not_found",
+                "error": {
+                    "code": "VERSION_NOT_FOUND",
+                    "message": "Version or associated metadata not found"
+                }
+            }
+
         #
         # Build representation
         #
-        representation = await self.build_representation(document, params)
-
-        #
-        # Send representation
-        #
-        await self.send(representation)
+        return self.build_representation(document, params)
 
     # --------------------------------------------------------
     # Parse request
     # --------------------------------------------------------
 
-    def parse_request(self):
+    def parse_request(self, handle, version, start=None, end=None):
 
         return {
-            "handle": self.path_kwargs["handle"],
-            "version": self.path_kwargs["version"],
-            "q": self._extract_query()
+            "handle": handle,
+            "version": version,
+            "start": start,
+            "end": end
         }
 
     # --------------------------------------------------------
@@ -108,6 +159,9 @@ class VersionMSeedHue(BaseHue):
 
         if not params["version"]:
             raise ValueError("Missing version")
+
+        if bool(params["start"]) != bool(params["end"]):
+            raise ValueError("Both start and end are required for slicing")
 
     # --------------------------------------------------------
     # Retrieve domain information
@@ -124,22 +178,20 @@ class VersionMSeedHue(BaseHue):
         )
 
         if version_doc is None:
-            raise LookupError("Version not found")
+            return None
 
         #
         # Determine referenced file
         #
         file_name = (
-                version_doc
-                .get("schema_file", {})
-                .get("name")
-                or version_doc.get("fileId")
+            version_doc
+            .get("schema_file", {})
+            .get("name")
+            or version_doc.get("fileId")
         )
 
         if not file_name:
-            raise LookupError(
-                "No file reference in version document"
-            )
+            return None
 
         #
         # Determine storage location
@@ -147,6 +199,9 @@ class VersionMSeedHue(BaseHue):
         latest_doc = self.meta.do_metadata(
             params["handle"]
         )
+
+        if latest_doc is None:
+            return None
 
         latest_version = str(
             latest_doc.get(
@@ -170,97 +225,57 @@ class VersionMSeedHue(BaseHue):
     # Build representation
     # --------------------------------------------------------
 
-    async def build_representation(self, document, params):
+    def build_representation(self, document, params):
 
-        #
-        # Resolve Digital Object location
-        #
-        abs_path = self._resolve_archive_path(
-            document["file_name"],
-            document["archive"]
+        result = self.mseed.prepare(
+            file_name=document["file_name"],
+            archive=document["archive"],
+            start=params["start"],
+            end=params["end"]
         )
 
-        #
-        # Load object
-        #
-        if params["q"]:
-            stream = self._load_sliced_stream(
-                abs_path,
-                params["q"]
-            )
+        if result is None:
             return {
-                "stream": stream,
-                "filename": self._build_slice_filename(
-                    abs_path,
-                    params["q"]
-                ),
-                "type": "mseed"
+                "status": "not_found",
+                "error": {
+                    "code": "WAVEFORM_NOT_FOUND",
+                    "message": "Waveform file or requested time interval not found"
+                }
             }
 
-        return {
-            "path": abs_path,
-            "filename": abs_path.name,
-            "type": "file"
-        }
+        #
+        # Full miniSEED file
+        #
+        if result["type"] == "file":
 
-    # --------------------------------------------------------
-    # Send representation
-    # --------------------------------------------------------
+            path = result["path"]
 
-    async def send(self, representation):
+            return {
+                "status": "ok",
+                "kind": "binary",
+                "content": {
+                    "type": "file",
+                    "path": str(path),
+                    "filename": path.name
+                }
+            }
 
-        self.set_header(
-            "Content-Type",
-            "application/octet-stream"
+        #
+        # Sliced miniSEED stream
+        #
+        if result["type"] == "stream":
+
+            return {
+                "status": "ok",
+                "kind": "binary",
+                "content": {
+                    "type": "stream",
+                    "stream": result["stream"],
+                    "filename": document["file_name"]
+                }
+            }
+
+        raise ValueError(
+            f"Unsupported MSeed result type: {result.get('type')}"
         )
-
-        self.set_header(
-            "Content-Disposition",
-            f'attachment; filename="{representation["filename"]}"'
-        )
-
-        if representation["type"] == "mseed":
-
-            buf = io.BytesIO()
-            representation["stream"].write(buf, format="MSEED")
-            buf.seek(0)
-
-            while chunk := buf.read(4096):
-                self.write(chunk)
-                await self.flush()
-
-            return
-
-        with open(representation["path"], "rb") as f:
-
-            while chunk := f.read(4096):
-                self.write(chunk)
-                await self.flush()
-
-    # ---------------------------
-    # Time Handler
-    # ---------------------------
-    def _normalize_time(self, t, is_end=False):
-        """
-        Accept:
-        - YYYY-MM-DD
-        - YYYY-MM-DDTHH:MM
-        - YYYY-MM-DDTHH:MM:SS
-
-        Return a coherent datetime
-        """
-
-        if "T" not in t:
-            # only date
-            if is_end:
-                return datetime.fromisoformat(t + "T23:59:59")
-            else:
-                return datetime.fromisoformat(t + "T00:00:00")
-
-        return datetime.fromisoformat(t)
-
-
-
-
-
 

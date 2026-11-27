@@ -12,7 +12,8 @@
     but WITHOUT ANY WARRANTY.
 
 # Copyright:
-    2023 Massimo Fares, INGV - Italy <massimo.fares@ingv.it>; EIDA Italia Team, INGV - Italy  <adaisacd.ont@ingv.it>
+    2026 Massimo Fares, INGV - Italy <massimo.fares@ingv.it>;
+    EIDA Italia Team, INGV - Italy <adaisacd.ont@ingv.it>
 
 # License:
     GPLv3
@@ -23,6 +24,97 @@
 # Author:
     Massimo Fares, INGV - Italy <massimo.fares@ingv.it>
 """
+
+"""
+# -------------------------------------------------------------------------
+# Module Description
+# -------------------------------------------------------------------------
+
+# Provenance provides access to Digital Object provenance information
+# and implements the provenance-related operations required by PID-LAND.
+#
+# Its main responsibilities include:
+#
+#   - Retrieving provenance records associated with a PID.
+#   - Retrieving the revision history of a Digital Object.
+#   - Retrieving a specific version of a Digital Object.
+#   - Combining provenance information with the corresponding
+#     revision records.
+#   - Converting MongoDB provenance documents into WF-Provenance JSON-LD.
+#   - Normalizing dates, version numbers, spatial information,
+#     file references and software agent information.
+#   - Validating WF-Provenance representations against JSON Schema.
+#
+# The module provides the provenance access and representation layer
+# between PID-LAND Hues and the underlying MongoDB collections.
+#
+# -------------------------------------------------------------------------
+#
+# Required Configuration
+#
+#    MONGO
+#         MongoDB connection parameters:
+#
+#         HOST
+#              MongoDB server hostname or IP address.
+#
+#         PORT
+#              MongoDB server port.
+#
+#         AUTHENTICATE
+#              Enables or disables MongoDB authentication.
+#              Default: False.
+#
+#         USER
+#              MongoDB authentication username.
+#
+#         PASSWORD
+#              MongoDB authentication password.
+#
+#    PROVENANCE
+#         DB_NAME
+#              Name of the MongoDB database containing provenance
+#              and version history information.
+#
+# -------------------------------------------------------------------------
+#
+# Required Resources
+#
+#    schema/json/wf-provenance.schema.json
+#         JSON Schema used to validate WF-Provenance representations.
+#
+# -------------------------------------------------------------------------
+#
+# Required Dependencies
+#
+#    PyMongo
+#         Provides connectivity and access to MongoDB collections.
+#
+#    jsonschema
+#         Validates WF-Provenance JSON structures using
+#         Draft 2020-12 JSON Schema.
+#
+#    Python Standard Library
+#         os and json: load the WF-Provenance JSON Schema.
+#
+#         datetime and timezone: normalize date values to UTC
+#         and ISO 8601 representation.
+#
+# -------------------------------------------------------------------------
+#
+# MongoDB Collections
+#
+#    do_prov
+#         Stores provenance records associated with Digital Objects.
+#
+#    do_vers
+#         Stores version history and revision information.
+#         Used to retrieve specific versions and to reconstruct
+#         the revision history of a Digital Object.
+#
+# -------------------------------------------------------------------------
+"""
+
 import os
 import json
 from pymongo import MongoClient
@@ -65,7 +157,12 @@ class Provenance:
     # ----------------------------
     def get_provenance(self, handle):
         doc = self.db.do_prov.find_one({"dc_identifier": handle})
+
+        if doc is None:
+            return None
+
         revisions = list(self.db.do_vers.find({"dc_identifier": handle, "enabled": 1}).sort("dc_hasVersion", 1))
+
         doc['prov_wasRevisionOf'] = revisions
         return doc
 

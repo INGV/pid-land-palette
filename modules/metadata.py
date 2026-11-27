@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """
 ============
 # LEGAL-INFO
@@ -12,7 +12,8 @@
     but WITHOUT ANY WARRANTY.
 
 # Copyright:
-    2023 Massimo Fares, INGV - Italy <massimo.fares@ingv.it>; EIDA Italia Team, INGV - Italy  <adaisacd.ont@ingv.it>
+    2026 Massimo Fares, INGV - Italy <massimo.fares@ingv.it>;
+    EIDA Italia Team, INGV - Italy <adaisacd.ont@ingv.it>
 
 # License:
     GPLv3
@@ -23,6 +24,124 @@
 # Author:
     Massimo Fares, INGV - Italy <massimo.fares@ingv.it>
 """
+
+"""
+# -------------------------------------------------------------------------
+# Module Description
+# -------------------------------------------------------------------------
+#
+# Metadata provides access to Digital Object metadata and implements
+# the metadata-related operations required by PID-LAND.
+#
+# Its main responsibilities include:
+#
+#   - Retrieving metadata associated with a PID.
+#   - Performing spatial and temporal searches for Digital Objects.
+#   - Identifying Digital Objects matching network, station, location
+#     and channel selection criteria.
+#   - Converting MongoDB metadata documents into WF-Handle JSON-LD.
+#   - Generating RO-Crate JSON-LD representations of search results.
+#   - Resolving the version of a Digital Object valid at a given time.
+#   - Validating WF-Handle representations against JSON Schema and SHACL.
+#
+# Metadata acts as the domain access and metadata representation layer
+# between PID-LAND Hues and the underlying MongoDB collections.
+#
+# -------------------------------------------------------------------------
+#
+# Required Configuration
+#
+#    MONGO
+#         MongoDB connection parameters:
+#
+#         HOST
+#              MongoDB server hostname or IP address.
+#
+#         PORT
+#              MongoDB server port.
+#
+#         AUTHENTICATE
+#              Enables or disables MongoDB authentication.
+#
+#         USER
+#              MongoDB authentication username.
+#
+#         PASSWORD
+#              MongoDB authentication password.
+#
+#    METADATA
+#         DB_NAME
+#              Name of the MongoDB database containing WF-Handle
+#              metadata.
+#
+#    PID_ENDPOINT
+#         Base URL of the PID resolution service.
+#         Default: https://hdl.handle.net/
+#
+#    WF_SEARCH_JSON_SCHEMA
+#         Path to the JSON Schema used to validate WF-Search requests.
+#
+#    WF_SEARCH_SHACL
+#         Path to the SHACL specification used to validate
+#         WF-Search requests.
+#
+#    WF_SELECT_JSON_SCHEMA
+#         Path to the JSON Schema used to validate WF-Select requests.
+#
+#    WF_SELECT_SHACL
+#         Path to the SHACL specification used to validate
+#         WF-Select requests.
+#
+#    WF_MANIFEST_JSON_SCHEMA
+#         Path to the JSON Schema used to validate RO-Crate manifests.
+#
+#    WF_MANIFEST_SHACL
+#         Path to the SHACL specification used to validate
+#         RO-Crate manifests.
+#
+# -------------------------------------------------------------------------
+#
+# Required Resources
+#
+#    schema/json/wf-handle.schema.json
+#         JSON Schema used to validate WF-Handle representations.
+#
+#    schema/shacl/wf-handle.shacl.ttl
+#         SHACL specification used to validate WF-Handle JSON-LD.
+#
+# -------------------------------------------------------------------------
+#
+# Required Dependencies
+#
+#    PyMongo
+#         Provides connectivity and access to MongoDB collections.
+#
+#    jsonschema
+#         Validates WF-Handle JSON structures.
+#
+#    pySHACL
+#         Performs semantic validation against SHACL constraints.
+#
+#    RDFLib
+#         Parses JSON-LD and represents RDF graphs for SHACL validation.
+#
+#    ObsPy
+#         Provides UTCDateTime for seismic time-window operations.
+#
+# -------------------------------------------------------------------------
+#
+# MongoDB Collections
+#
+#    wf_do
+#         Stores WF-Handle metadata documents.
+#
+#    wf_prov.do_vers
+#         Provides version history information used to resolve
+#         the version of a Digital Object at a given time.
+#
+# -------------------------------------------------------------------------
+"""
+
 import os
 import json
 import math

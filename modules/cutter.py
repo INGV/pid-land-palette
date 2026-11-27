@@ -1,3 +1,78 @@
+#!/usr/bin/env python3
+"""
+============
+# LEGAL-INFO
+============
+# Disclaimer:
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    any later version.
+    This script is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY.
+
+# Copyright:
+    2026 Massimo Fares, INGV - Italy <massimo.fares@ingv.it>;
+    EIDA Italia Team, INGV - Italy <adaisacd.ont@ingv.it>
+
+# License:
+    GPLv3
+
+# Platform:
+    Linux
+
+# Author:
+    Massimo Fares, INGV - Italy <massimo.fares@ingv.it>
+"""
+
+"""
+# -------------------------------------------------------------------------
+# Module Description
+# -------------------------------------------------------------------------
+
+# Cutter provides miniSEED waveform time-window extraction operations.
+#
+# Its main responsibilities include:
+#
+#   - Reading miniSEED waveform files.
+#   - Extracting waveform data within a requested time interval.
+#   - Checking temporal overlap using waveform headers before reading
+#     the complete waveform file.
+#   - Returning the resulting ObsPy Stream or None when no data
+#     overlap the requested interval.
+#
+# Two cutting strategies are available:
+#
+#   - cut_mseed_basic(): reads the complete waveform file before trimming.
+#   - cut_mseed_fast(): checks temporal overlap using headers first,
+#     avoiding unnecessary waveform data reads.
+#
+# -------------------------------------------------------------------------
+#
+# Required Configuration
+#
+#    None.
+#
+#    The config object is accepted by the constructor but is not
+#    currently used by the implementation.
+#
+# -------------------------------------------------------------------------
+#
+# Required Resources
+#
+#    None.
+#
+# -------------------------------------------------------------------------
+#
+# Required Dependencies
+#
+#    ObsPy
+#         Provides miniSEED waveform reading, UTCDateTime handling
+#         and Stream trimming operations.
+#
+# -------------------------------------------------------------------------
+"""
+
 from obspy import read, UTCDateTime
 
 

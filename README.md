@@ -1,279 +1,145 @@
-# PID-LAND Palette — Representation Example
+# PID-LAND RE Palette
 
-> 🚧 **WORK IN PROGRESS — NOT PRODUCTION**
->
-> This repository contains a **PID-LAND Palette** developed for the
-> **PID-LAND Representation Engine (RE)**.
->
-> It is part of the ongoing PID-LAND architectural refactoring.
->
-> The current production implementation remains in the `main` branch of
-> [PID-LAND](https://github.com/INGV/pid-land).
->
-> This repository is provided as a working implementation and as a reference
-> for the architecture presented in the FDO-LAND workshop.
+## Representation Environment
+#### _(A Seismological Implementation)_
 
----
+<p align="center">
+  <img src="images/PRISM.png" width="600">
+</p>
 
-This repository contains a **PID-LAND Palette** built around the
-**PID-LAND Representation Engine**.
+A **PID-LAND Palette** defines how FAIR Digital Objects are represented within a specific scientific domain.
 
-While the **Representation Engine** provides the generic execution engine,
-a **Palette** defines how Digital Objects can be represented by supplying
-Hues, domain-specific modules and configuration.
+This repository provides the seismological Palette developed for the **PID-LAND Representation Engine (PRISM)**.
 
-> **The Representation Engine executes. The Palette defines the representations.**
-> 
->  <p align="center">
->  <img src="images/PRISM.png" width="600" >
->  </p>
-> 
+It contains the domain-specific components required to produce seismological representations: Hues, reusable Modules, schemas, configuration, and supporting utilities.
 
-> Prism separates representation mechanics from domain knowledge.
-> 
-> The engine knows how to produce a representation. 
-> 
-> The Palette knows which representations are available.
-
-This repository should therefore be considered both:
-
-* a working example of a PID-LAND Palette;
-* a starting point for developing new representation collections;
-* part of the ongoing PID-LAND architectural refactoring.
+The Representation Engine provides the common execution model. The Palette supplies the scientific knowledge and the components needed to implement it.
 
 ---
 
-# Relationship with the Representation Engine
+## Architecture and Developer Guide
 
-PID-LAND intentionally separates the representation engine from the application domain.
+The seismological Palette is built upon **PRISM**, the PID-LAND Information Representation Engine.
 
-The **Representation Engine** is responsible for:
+PRISM defines the generic architecture and the development model shared by all Palettes.
 
-* request dispatching;
-* representation selection;
-* Hue loading;
-* configuration management;
-* logging;
-* workflow orchestration.
+For the architecture, component responsibilities, development conventions, and practical guidelines, refer to:
 
-The **Palette** provides:
+<p align="center">
+  <a href="PRISM.md">
+    <img src="images/PRISM_Context-Aware-RE.png" width="420">
+  </a>
+  <br>
+  <b><a href="PRISM.md">PRISM — The FDO Representation Engine</a></b>
+  <br>
+  Architecture · Design Principles · Developer Guide
+</p>
 
-* Hues;
-* domain-specific modules;
-* schemas;
-* project-specific configuration.
-
-This separation allows the same Representation Engine to support multiple independent domains without modifying the engine itself.
+This README focuses on the concrete seismological implementation.
 
 ---
 
-# Repository Structure
+## 1. Repository Structure
 
-```
+The Palette is organized into a small number of functional areas.
+
+```text
 palette/
 │
-├── hues/          # Representation implementations
-├── modules/       # Domain-specific reusable components
-├── schema/        # JSON Schema and SHACL validation
+├── hues/          # Seismological representation workflows
+├── modules/       # Reusable domain-specific components
+├── schema/        # JSON Schema and SHACL resources
 ├── config/        # Palette configuration
-├── utils/         # Palette utility functions
+├── utils/         # Supporting utility functions
 └── README.md
 ```
 
-Each directory represents one aspect of the representation logic executed by the Representation Engine.
+| Directory | Responsibility |
+|---|---|
+| `hues/` | Implements the representation workflows available through the Palette. |
+| `modules/` | Provides reusable domain and infrastructure operations. |
+| `schema/` | Contains schemas used to validate requests and representations. |
+| `config/` | Provides configuration required by the Palette. |
+| `utils/` | Contains utility functions supporting the implementation. |
 
 ---
 
-# Core Components
+## 2. Implemented Representations
 
-A Palette is composed of three main elements.
+The seismological Palette provides representations of waveform FAIR Digital Objects.
 
-## Hues
+| Representation | Purpose |
+|---|---|
+| **WF-Handle** | Structured metadata description of a waveform object. |
+| **WF-Provenance** | Provenance information and relationships between object versions. |
+| **Latest miniSEED** | Access to the latest waveform data. |
+| **Historical miniSEED versions** | Access to specific historical versions of waveform data. |
+| **WF-Search** | Spatial and temporal discovery of waveform data. |
+| **WF-Select** | Waveform selection using seismological criteria. |
+| **Documentation** | Documentation associated with the object. |
+| **Citation** | Citation-oriented information for the object. |
+| **RO-Crate** | Machine-actionable description of the object and its related resources. |
 
-Hues are the fundamental representation units of a Palette.
-
-Each Hue is responsible for producing exactly one representation of a Digital Object.
-
-Typical examples include:
-
-* WF-Handle
-* WF-Provenance
-* Latest miniSEED
-* Version miniSEED
-* WF-Search
-* WF-Select
-* Citation
-* RO-Crate
-
-Each Hue follows the same workflow:
-
-```
-Parse request
-        │
-Validate request
-        │
-Retrieve domain information
-        │
-Build representation
-        │
-Send representation
-```
-
-A Hue orchestrates the workflow but delegates domain-specific operations to reusable modules.
+These representations expose different aspects of the same FAIR Digital Object through its persistent identifier.
 
 ---
 
-## Modules
+## 3. Implemented Modules
 
-Modules provide reusable domain capabilities.
+The Palette includes reusable components for metadata access, provenance retrieval, waveform handling, and validation.
 
-Typical responsibilities include:
+| Module | Responsibility |
+|---|---|
+| **Metadata** | Accesses and transforms WF-Handle metadata, supports metadata-related queries, and prepares metadata representations. |
+| **Provenance** | Retrieves provenance and version information and prepares WF-Provenance representations. |
+| **MSeed** | Resolves waveform files in the SDS archive, parses time ranges, and prepares file or stream results. |
+| **Cutter** | Extracts waveform data over a specified time interval using ObsPy. |
+| **Validator** | Validates JSON data against JSON Schema and JSON-LD data against SHACL constraints. |
 
-* metadata access;
-* provenance retrieval;
-* archive loading;
-* waveform slicing;
-* format conversion;
-* validation;
-* RO-Crate generation.
+Modules expose reusable operations that can be invoked by representation workflows.
 
-Modules perform the work.
+For example, waveform extraction is provided by the `Cutter` module and used through `MSeed`. This keeps waveform processing separate from the representation workflow that requires it.
 
-They should not define workflows.
-
-Whenever possible, complexity should be implemented inside Modules rather than inside Hues.
+The configuration, resources, dependencies, and public interfaces of each Module are documented in its source code.
 
 ---
 
-## Schemas
+## 4. Schemas and Configuration
 
-Schemas define the structural rules for Digital Object representations.
+### Schemas
 
-They are used to validate:
+The Palette includes validation resources based on:
 
-* incoming requests;
-* metadata;
-* generated representations;
-* RO-Crates;
-* domain objects.
+- **JSON Schema**
+- **SHACL**
 
-Validation logic remains independent from representation logic.
+These resources define structural and semantic constraints for the supported representations. They are maintained separately from the Hues and Modules that use them.
 
----
+### Configuration
 
-# Developing New Hues
+The `config/` directory contains the configuration required by the seismological Palette, including information needed by its domain-specific components to access the resources and services used by the implementation.
 
-One of the design goals of PID-LAND is that **Hues can be developed independently from the Representation Engine**.
-
-Developers should not need to modify Prism while implementing a new representation.
-
-For this reason, every Hue follows the same execution contract.
+The actual parameters and defaults are documented in the corresponding configuration files and component documentation.
 
 ---
 
-## Hue Contract
+## 5. Extending the Palette
 
-Every Hue follows the same workflow.
+The Palette can be extended by introducing new representations or reusable capabilities.
 
-```
-Parse request
-        │
-Validate request
-        │
-Retrieve domain information
-        │
-Build representation
-        │
-Send representation
-```
+- A new representation is implemented as a **Hue**.
+- A new reusable operation is implemented as a **Module**.
 
-This common structure makes Hues predictable and easy to understand while allowing each representation to remain completely independent.
+Before implementing a new capability, developers should check whether the required operations are already available through existing Modules.
+
+For the complete development workflow, including standalone testing, the Module Template, component documentation conventions, and Hue responsibilities, refer to:
+
+**[PRISM.md — The FDO Representation Engine](PRISM.md)**
 
 ---
 
-## Recommended Development Workflow
+The seismological Palette provides a concrete implementation of the PRISM model.
 
-The recommended workflow for implementing a new Hue is intentionally simple.
-
-```
-Copy an existing Hue
-          │
-          ▼
-Implement the representation
-          │
-          ▼
-Execute the Hue
-          │
-          ▼
-Validate the representation
-          │
-          ▼
-Move reusable logic into Modules
-          │
-          ▼
-Register the Hue inside Prism
-```
-
-Developing Hues independently from the Representation Engine considerably simplifies testing and debugging.
-
-Only after a Hue has been validated should it be exposed through the Representation Engine.
-
----
-
-# Design Philosophy
-
-Palettes are expected to follow the same philosophy as the Representation Engine.
-
-Keep Palettes:
-
-* simple;
-* modular;
-* readable;
-* reusable.
-
-Whenever possible:
-
-* add a new Hue instead of modifying an existing one;
-* move reusable capabilities into Modules;
-* keep infrastructure independent from representations.
-
-Following the **Bicycle Principle**, complexity should emerge from the Palette—not from the Representation Engine itself.
-
----
-
-# Representation Philosophy
-
-PID-LAND no longer considers a PID as a reference to a resource.
-
-Instead, a PID identifies persistent information.
-
-Representations are generated on demand.
-
-A single Digital Object may expose many different representations.
-
-```
-PID
- │
- ▼
-Persistent Information
- │
- ├── WF-Handle
- ├── WF-Provenance
- ├── Latest miniSEED
- ├── Version miniSEED
- ├── WF-Search
- ├── WF-Select
- ├── Citation
- ├── RO-Crate
- └── Future representations...
-```
-
-The Representation Engine selects the appropriate Hue to materialize the requested representation.
-
----
-
-# Final Principle
-
-Technology changes.
-
-Information continues the journey.
+> **PRISM provides the common architecture.**
+>
+> **The Palette provides the domain-specific implementation.**

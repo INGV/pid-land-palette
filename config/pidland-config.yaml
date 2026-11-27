@@ -1,0 +1,144 @@
+#
+#============
+# LEGAL-INFO
+#============
+# Disclaimer:
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    any later version.
+#    This script is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY.
+#
+# Copyright:
+#    2023 Massimo Fares, INGV - Italy <massimo.fares@ingv.it>;
+#    EIDA Italia Team, INGV - Italy  <adaisacd.ont@ingv.it>
+#
+# License:
+#    GPLv3
+#
+# Platform:
+#    Linux
+#
+# Author:
+#    Massimo Fares, INGV - Italy <massimo.fares@ingv.it>
+#
+
+# -----------------------------
+# PID Resolver - Configuration
+# -----------------------------
+
+# Logging
+LOG_DIR: "./log"                  # directory for logs
+LOG_FILE: "pid_land.log"          # base log filename
+LOG_LEVEL: "INFO"                 # DEBUG | INFO | WARNING | ERROR | CRITICAL
+
+# PID endpoint (DOI/Handle or landing service)
+# PID_ENDPOINT: "http://repo.int.ingv.it/"
+PID_ENDPOINT: "https://hdl.handle.net/"
+
+# MongoDB configuration
+MONGO:
+  HOST: "rum-staging.int.ingv.it"
+  PORT: 27017
+  AUTHENTICATE: false
+  USER: ""                        # optional if authentication required
+  PASSWORD: ""                    # optional if authentication required
+PROVENANCE:
+  DB_NAME: wf_prov
+METADATA:
+  DB_NAME: wf_hand
+
+# SDS Archives
+PROD_ARCHIVE: "/var/lib/archive/trust" # base path for latest digital objects
+VERS_ARCHIVE: "/var/lib/archive/version" # base path for versioned objects
+
+# Validation Schemas
+WF_SEARCH_JSON_SCHEMA : "palette/schema/json/wf-search-input.schema.json"
+WF_SEARCH_SHACL : "palette/schema/shacl/wf-search-input.shacl.ttl"
+WF_SELECT_JSON_SCHEMA : "palette/schema/json/wf-select-input.schema.json"
+WF_SELECT_SHACL : "palette/schema/shacl/wf-select-input.shacl.ttl"
+WF_MANIFEST_JSON_SCHEMA : "palette/schema/json/wf-manifest-output.schema.json"
+WF_MANIFEST_SHACL : "palette/schema/shacl/wf-manifest-output.shacl.ttl"
+
+# Service parameters
+HTTP_PORT: 8888                           # Tornado listening port
+MAX_WORKERS: 4                            # max concurrent requests (if needed)
+
+# Optional retry/timeouts (future use)
+# HTTP_TIMEOUT_SEC: 10
+
+# Optional: email notifications (future use)
+EMAIL:
+  ENABLED: false
+  TO: "alerts@ingv.it"
+
+MESSAGE_DOCUMENT : "The miniSEED format is a compact and widely adopted standard for seismic waveform time series defined by the Federation of Digital Seismograph Networks (FDSN). It encodes numerical samples representing ground motion, such as velocity or acceleration, recorded by seismic sensors.
+
+This document describes the format and characteristics of the seismic waveform datasets accessible through this PID. In particular, it documents datasets distributed in miniSEED format.
+
+### Understanding and interpreting waveform data
+
+A miniSEED file contains waveform samples and basic information identifying the seismic channel and recording time. However, waveform samples alone are not sufficient for a complete scientific interpretation of the recorded signal.
+
+To understand the physical meaning of the measurements, identify the recording station and sensor, determine instrument characteristics, and correctly interpret physical units, the corresponding StationXML metadata is required.
+
+StationXML provides detailed information about the seismic network, station, location, channel, instrumentation, sensor response and instrument sensitivity. This information is essential for interpreting waveform measurements and, when necessary, converting raw digital counts into physical quantities.
+
+In typical seismic data acquisition workflows, waveform streams are generated and transmitted using the SeedLink protocol. Users can access, read, manipulate and visualize miniSEED data using established software tools, such as the Python library ObsPy.
+
+### Exploring information through PID-LAND
+
+PID-LAND provides access not only to the waveform data itself, but also to the metadata, provenance, version history and related information needed to understand and reuse the dataset.
+
+The following resolution mechanisms can be used to explore the information associated with this PID:
+
+**1. Metadata – `?q=metadata`**
+
+Provides the descriptive metadata associated with the waveform dataset, including its identification, temporal and spatial coverage, and references to related resources.
+
+**2. Provenance – `?q=provenance`**
+
+Provides information about the history and processing of the dataset. The provenance records describe the activities, agents and software involved in the data lifecycle, where available.
+
+By following the references provided in the provenance information, users can explore the associated versions and retrieve further details about how the data were generated, processed or managed.
+
+**3. Version history – `?q=version=N`**
+
+Provides access to a specific version of the waveform dataset. Each version represents an identifiable state of the data and can be retrieved independently.
+
+The version information, together with the associated provenance, allows users to understand which software and processing activities were involved in producing or modifying a particular version. This supports reproducibility and enables users to retrieve the exact data state required for their analysis.
+
+**4. StationXML – instrument and station metadata**
+
+The provenance information also provides the direct reference to the StationXML service associated with the waveform dataset.
+
+By following this reference, users can retrieve the technical description of the recording station and its instrumentation, including sensor characteristics, channel configuration, response information and physical units.
+
+This information is essential for correctly interpreting the recorded waveforms and performing further scientific analysis.
+
+### Accessing and using the information
+
+All these resources can be accessed by resolving the same PID with the appropriate query parameter.
+
+For example:
+
+- `?q=metadata` – retrieve descriptive metadata.
+- `?q=provenance` – inspect the dataset history and processing information.
+- `?q=version=0` – retrieve a specific historical version.
+- `?q=latest` – retrieve the latest available waveform representation.
+
+Version requests can also specify a temporal interval to retrieve only a portion of the waveform dataset. For example:
+
+`?q=version=0/start/2024-04-09T12:00:00/end/2024-04-09T12:30:00`
+
+This allows users to retrieve a specific time window without downloading the entire waveform file.
+
+### Towards reproducible scientific research
+
+By combining persistent identification, descriptive metadata, provenance, version history and links to StationXML, PID-LAND provides an integrated information environment around seismic waveform data.
+
+Rather than treating a waveform file as an isolated resource, this approach connects the data to the information required to understand its origin, identify the instruments involved, inspect its processing history, retrieve specific versions and reproduce subsequent analyses.
+
+The PID therefore acts as a persistent entry point to the data and its associated information, supporting FAIR data practices, scientific transparency, interoperability and long-term reproducibility.
+"
