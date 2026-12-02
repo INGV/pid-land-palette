@@ -33,17 +33,17 @@ LOG_DIR: "./log"                  # directory for logs
 LOG_FILE: "pid_land.log"          # base log filename
 LOG_LEVEL: "INFO"                 # DEBUG | INFO | WARNING | ERROR | CRITICAL
 
-# PID endpoint (DOI/Handle or landing service)
-# PID_ENDPOINT: "http://repo.int.ingv.it/"
+# PID endpoint (DOI/Handle or resolver service)
+# PID_ENDPOINT: "http://local_resolver.ingv.it/"
 PID_ENDPOINT: "https://hdl.handle.net/"
 
 # MongoDB configuration
 MONGO:
-  HOST: "rum-staging.int.ingv.it"
+  HOST: "my_host.ingv.it"
   PORT: 27017
-  AUTHENTICATE: false
-  USER: ""                        # optional if authentication required
-  PASSWORD: ""                    # optional if authentication required
+  AUTHENTICATE: true
+  USER: "my_user"                        # optional if authentication required
+  PASSWORD: "my_passwd"                    # optional if authentication required
 PROVENANCE:
   DB_NAME: wf_prov
 METADATA:
