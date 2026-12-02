@@ -137,6 +137,12 @@ For the complete development workflow, including standalone testing, the Module 
 **[PRISM.md — The FDO Representation Engine](PRISM.md)**
 
 ---
+## Installation and Deployment
+
+
+For installation instructions, repository setup, Docker configuration and deployment procedures, see the [PID-LAND Installation and Deployment Guide](INSTALL.md).
+
+---
 
 The seismological Palette provides a concrete implementation of the PRISM model.
 
