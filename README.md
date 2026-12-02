@@ -4,7 +4,7 @@
 #### _(A Seismological Implementation)_
 
 <p align="center">
-  <img src="images/PRISM.png" width="600">
+  <img src="images/PRISM_Context-Aware-RE.png" width="600">
 </p>
 
 A **PID-LAND Palette** defines how FAIR Digital Objects are represented within a specific scientific domain.
@@ -27,7 +27,7 @@ For the architecture, component responsibilities, development conventions, and p
 
 <p align="center">
   <a href="PRISM.md">
-    <img src="images/PRISM_Context-Aware-RE.png" width="420">
+    <img src="images/PRISM.png" width="420">
   </a>
   <br>
   <b><a href="PRISM.md">PRISM — The FDO Representation Engine</a></b>
